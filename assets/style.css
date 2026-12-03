@@ -188,6 +188,8 @@
   /* additions for the live site */
   .skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper);padding:10px 14px;z-index:10}
   .skip:focus{left:8px;top:8px}
+  .dl{margin-top:22px}
+  .dl .small{margin-top:10px}
   .prose{max-width:44rem}
   .prose h2{margin-top:40px;margin-bottom:12px}
   .prose h2:first-child{margin-top:0}
@@ -201,5 +203,7 @@
   .prose th{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink)}
   .prose .meta{color:var(--muted);font-size:15px}
   .copybox{width:100%;min-height:210px;font:15px/1.5 var(--sans);color:var(--ink);background:var(--wash);border:1px solid #BDB8AF;padding:12px;margin-top:16px;resize:vertical}
+  .hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+  .btn[disabled]{opacity:.65;cursor:wait}
   .sent h2:focus{outline:0}
   [hidden]{display:none !important}
