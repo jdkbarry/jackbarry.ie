@@ -138,12 +138,14 @@
 
   var SUBJECT_LABEL = {purchase:'Purchase', sale:'Sale', 'switch':'Re-Mortgage', 'self-build':'Self-Build', other:'Other Property Matter'};
 
-  function buildMessage(){
+  function buildMessage(forForm){
     var v = state.vals, T = QTYPES[state.type], lines = [];
     lines.push('Quote Request for '+SUBJECT_LABEL[state.type], '');
-    lines.push('Name: '+(v['q-name']||'').trim());
-    if((v['q-phone']||'').trim()) lines.push('Phone: '+v['q-phone'].trim());
-    if((v['q-email']||'').trim()) lines.push('Email: '+v['q-email'].trim());
+    if(!forForm){
+      lines.push('Name: '+(v['q-name']||'').trim());
+      if((v['q-phone']||'').trim()) lines.push('Phone: '+v['q-phone'].trim());
+      if((v['q-email']||'').trim()) lines.push('Email: '+v['q-email'].trim());
+    }
     var details = [];
     T.fields.forEach(function(f){
       var val = (v[f.id]||'').trim();
@@ -158,14 +160,15 @@
       lines.push('  '+e.totalLabel+': '+money(e.total));
     }
     lines.push('', 'Sent from the quote page at jackbarry.ie');
-    return lines.join('\n');
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n');
   }
+  var ENDPOINT = 'https://prod-36.northeurope.logic.azure.com:443/workflows/9ec58922b98a421faeff2b77190dbdcb/triggers/When_a_quote_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_a_quote_request_is_received%2Frun&sv=1.0&sig=88X0HRmcWpOXdmP3OfDMouamWtfo9h0C4Vo9mABPqZ4';
   function mailtoHref(msg){
     var subject = 'Quote Request - '+(state.vals['q-name']||'').trim();
     return 'mailto:'+TO+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(msg);
   }
 
-  var sent = document.getElementById('qsent'), err = document.getElementById('qerr');
+  var sent = document.getElementById('qsent'), fail = document.getElementById('qfail'), err = document.getElementById('qerr'), btn = document.getElementById('qsubmit');
 
   document.querySelectorAll('input[name="qtype"]').forEach(function(r){ r.checked = (r.value===state.type); });
   form.addEventListener('input', function(e){
@@ -175,24 +178,52 @@
     else if(t.id){ state.vals[t.id] = t.value; }
     refreshCharges();
   });
+  function show(panel, heading){
+    form.hidden = true; sent.hidden = true; fail.hidden = true; panel.hidden = false;
+    window.scrollTo(0, 0);
+    document.getElementById(heading).focus();
+  }
+  function showFail(text){
+    document.getElementById('qopen').setAttribute('href', mailtoHref(text));
+    document.getElementById('qtext').value = text;
+    document.getElementById('qcopied').textContent = '';
+    show(fail, 'qfail-h');
+  }
   form.addEventListener('submit', function(e){
     e.preventDefault();
+    if(btn.disabled) return;
     var v = state.vals, msg = '';
     if(!(v['q-name']||'').trim()) msg = 'Please give your name so we know who to reply to.';
     else if(!(v['q-phone']||'').trim() && !(v['q-email']||'').trim()) msg = 'Please give a phone number or an email address so we can reply.';
     else if((v['q-email']||'').trim() && !/^\S+@\S+\.\S+$/.test(v['q-email'].trim())) msg = 'That email address does not look right. Please check it.';
     if(msg){ err.textContent = msg; err.hidden = false; return; }
     err.hidden = true;
-    var text = buildMessage(), href = mailtoHref(text);
-    document.getElementById('qopen').setAttribute('href', href);
-    document.getElementById('qtext').value = text;
-    form.hidden = true; sent.hidden = false;
-    window.scrollTo(0, 0);
-    document.getElementById('qsent-h').focus();
-    window.location.href = href;
+    var text = buildMessage(), name = (v['q-name']||'').trim();
+    var data = new URLSearchParams();
+    data.append('name', name);
+    data.append('phone', (v['q-phone']||'').trim());
+    data.append('email', (v['q-email']||'').trim());
+    data.append('details', text);
+    data.append('website', (document.getElementById('q-website').value||''));
+    btn.disabled = true; btn.textContent = 'Sending…';
+    var finished = false;
+    function reset(){ btn.disabled = false; btn.textContent = 'Send my request'; }
+    function failed(){ if(finished) return; finished = true; reset(); showFail(text); }
+    var timer = setTimeout(failed, 25000);
+    fetch(ENDPOINT, {method:'POST', body:data}).then(function(r){
+      return r.ok ? r.json() : {ok:false};
+    }).then(function(j){
+      if(finished) return;
+      clearTimeout(timer);
+      if(j && j.ok){
+        finished = true; reset();
+        document.getElementById('qsent-name').textContent = name ? ', ' + name.split(/\s+/)[0] : '';
+        show(sent, 'qsent-h');
+      } else { failed(); }
+    }).catch(function(){ clearTimeout(timer); failed(); });
   });
   document.getElementById('qback').addEventListener('click', function(){
-    sent.hidden = true; form.hidden = false; window.scrollTo(0, 0);
+    fail.hidden = true; form.hidden = false; window.scrollTo(0, 0);
   });
   document.getElementById('qcopy').addEventListener('click', function(){
     var ta = document.getElementById('qtext'), note = document.getElementById('qcopied');
