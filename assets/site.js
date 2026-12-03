@@ -71,7 +71,7 @@
      The fee is the fixed fee or 0.5% of the price, whichever is greater (changed 25 Nov 2026, no
      500,000 step); a sale with a Mortgage to repay is +200; over 1m quoted individually. */
   function estimate(type, v){
-    var fee, sund, extra = [], totalLabel = 'Estimated total', p = 0, mort, note = '';
+    var fee, sund, extra = [], outlays = [['Certified copy folio and title plan', 40]], totalLabel = 'Estimated total', p = 0, mort, note = '';
     if(type==='purchase' || type==='sale'){
       p = parseMoney(v['q-price']);
       if(p<1000) return {msg:'Enter the price to see your estimate.'};
@@ -89,33 +89,38 @@
         note = ' The price you entered is taken to include VAT at '+(Math.round(rate*1000)/10)+'%.';
       } else extra.push(['Stamp duty', stampDuty(p)]);
       extra.push(['Land Registry fees', regFee(p) + (mort ? 175 : 0)]);
+      outlays.push(['Searches', mort ? 125 : 100]);
+      if(mort) outlays.push(['Commissioner for Oaths fees', 10]);
     } else if(type==='sale'){
       fee = 1950; sund = 75;
       if(v['q-prop']==='Apartment') fee += 200;
       if(v['q-mortgage']==='Yes') fee += 200;
+      outlays.push(['Roads and services letter', 100], ['Commissioner for Oaths fees', 40]);
     } else if(type==='switch'){
       fee = 1250; sund = 50;
       extra.push(['Land Registry fee for the new Mortgage', 175]);
+      outlays.push(['Searches', 125], ['Commissioner for Oaths fees', 10]);
     } else if(type==='self-build'){
       fee = v['q-site']==='Being transferred to me' ? 2800 : 2300; sund = 100;
       extra.push(['Each stage payment', '€100 plus VAT']);
       extra.push(['Land Registry fee for the Mortgage', 175]);
+      outlays.push(['Searches', 125], ['Commissioner for Oaths fees', 10]);
       totalLabel = 'Total before stage payments';
     } else return null;
     fee = Math.max(fee, Math.round(p*0.005));
     var vat = Math.round((fee+sund)*23)/100;
     var rows = [['Legal fee',fee],['Sundries',sund],['VAT at 23%',vat]].concat(extra), total = 0;
-    rows.forEach(function(r){ if(typeof r[1]==='number') total += r[1]; });
-    return {rows:rows, total:total, totalLabel:totalLabel, note:note};
+    rows.concat(outlays).forEach(function(r){ if(typeof r[1]==='number') total += r[1]; });
+    return {rows:rows, outlays:outlays, total:total, totalLabel:totalLabel, note:note};
   }
   function estimateHtml(e){
     if(!e) return '';
     if(e.msg) return '<p class="small">'+e.msg+'</p>';
-    return '<ul class="sums">'+e.rows.map(function(r){
-        return '<li><span>'+r[0]+'</span>'+(typeof r[1]==='number' ? '<span class="amt">'+money(r[1])+'</span>' : '<span class="amt txt">'+r[1]+'</span>')+'</li>';
-      }).join('')
+    function li(r){ return '<li><span>'+r[0]+'</span>'+(typeof r[1]==='number' ? '<span class="amt">'+money(r[1])+'</span>' : '<span class="amt txt">'+r[1]+'</span>')+'</li>'; }
+    return '<ul class="sums">'+e.rows.map(li).join('')
+      + '<li class="sub"><span>Outlays</span></li>' + e.outlays.map(li).join('')
       + '<li class="total"><span>'+e.totalLabel+'</span><span class="amt">'+money(e.total)+'</span></li></ul>'
-      + '<p class="small">An estimate for a standard file. Jack confirms it in writing once he has seen the details. Searches and any other costs are set out in that quote.'+e.note+'</p>';
+      + '<p class="small">An estimate for a standard file. Jack confirms it in writing once he has seen the details.'+e.note+' Outlays are paid to others on your behalf, at cost, with no VAT added. The figures shown are the usual maximum; if the actual cost is lower, you pay less.</p>';
   }
 
   function fieldHtml(f){
@@ -157,6 +162,8 @@
     if(e && e.rows){
       lines.push('', 'Estimate shown on the website:');
       e.rows.forEach(function(r){ lines.push('  '+r[0]+': '+(typeof r[1]==='number' ? money(r[1]) : r[1])); });
+      lines.push('  Outlays:');
+      e.outlays.forEach(function(r){ lines.push('    '+r[0]+': '+money(r[1])); });
       lines.push('  '+e.totalLabel+': '+money(e.total));
     }
     lines.push('', 'Sent from the quote page at jackbarry.ie');
