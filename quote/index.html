@@ -6,6 +6,9 @@
 <title>Get a quote | Jack Barry Solicitor</title>
 <meta name="description" content="See what your property legal costs will be. Answer a few questions and your estimate appears straight away.">
 <link rel="canonical" href="https://www.jackbarry.ie/quote/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Lato:wght@400;700&display=swap">
@@ -45,17 +48,22 @@
 <div class="field"><label for="q-phone">Phone number</label><input type="tel" id="q-phone" name="q-phone" autocomplete="tel"></div>
 <div class="field"><label for="q-email">Email address</label><input type="email" id="q-email" name="q-email" autocomplete="email"></div>
 </div>
+<div class="hp" aria-hidden="true"><label for="q-website">Leave this empty</label><input type="text" id="q-website" name="q-website" tabindex="-1" autocomplete="off"></div>
 <p class="err" id="qerr" role="alert" hidden></p>
-<button type="submit" class="btn">Send my request</button>
-<p class="small">This opens an email to Jack with your details filled in, and nothing is sent until you press Send. We use your details only to reply to you. Please do not send ID or bank details this way. See our <a href="/privacy/">privacy notice</a>.</p>
+<button type="submit" class="btn" id="qsubmit">Send my request</button>
+<p class="small">Your answers and the estimate go straight to Jack when you press Send my request. We use your details only to reply to you. Please do not send ID or bank details this way. See our <a href="/privacy/">privacy notice</a>.</p>
 </form>
 <div class="sent" id="qsent" hidden>
-<p class="eyebrow">Almost done</p><h2 id="qsent-h" tabindex="-1">Your email is ready to send.</h2>
-<p>Your email app should have opened with your details filled in. Press Send there and your request reaches Jack. Nothing has been sent until you do.</p>
-<p>If nothing opened, use the button below, or copy the message and email it to info@jackbarry.ie. You can also call 071 9333 040.</p>
+<p class="eyebrow">Request sent</p><h2 id="qsent-h" tabindex="-1">Thank you<span id="qsent-name"></span>.</h2>
+<p>Jack has your request and will reply within one working day. If it is urgent, call 071 9333 040.</p>
+<div class="btns"><a class="btn ghost" href="/">Back to the home page</a></div>
+</div>
+<div class="sent" id="qfail" hidden>
+<p class="eyebrow">Not sent</p><h2 id="qfail-h" tabindex="-1">Sorry, your request did not go through.</h2>
+<p>Please send it by email instead, or call 071 9333 040. Your message is ready below.</p>
 <div class="btns"><a class="btn" id="qopen" href="#">Open my email</a><button type="button" class="btn ghost" id="qcopy">Copy the message</button><button type="button" class="btn ghost" id="qback">Back to the form</button></div>
 <p class="small" id="qcopied" role="status"></p>
-<label class="small" for="qtext">Your message</label><textarea class="copybox" id="qtext" readonly></textarea>
+<label class="small" for="qtext">Your message, to send to info@jackbarry.ie</label><textarea class="copybox" id="qtext" readonly></textarea>
 </div>
 </div>
 <aside class="side"><div class="panel" id="qcharges" hidden></div>
