@@ -80,6 +80,7 @@
   .tile.dark .more{color:var(--paper)}
   a.tile.dark:hover{background:var(--ink)}
   a.tile.dark:hover h3{color:var(--paper)}
+  .tiles .tile.dark{grid-column:1/-1}
 
   .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:34px}
   .cols3 li{border-top:1px solid var(--ink);padding-top:16px;min-width:0}
@@ -115,6 +116,8 @@
   .sums li:first-child{border-top:1px solid var(--line)}
   .sums .amt{font-family:var(--serif);font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sums .amt.txt{font-family:var(--sans);font-size:14px;color:var(--muted);white-space:normal;text-align:right;max-width:13em}
+  .sums li .note{display:block;font-size:13px;line-height:1.4;color:var(--muted);margin-top:2px}
+  .sums li.sub{padding:18px 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--oxblood)}
   .sums li.total{border-top:1px solid var(--ink);border-bottom:0;font-weight:700}
   .sums li.total .amt{font-weight:600;font-size:23px}
   .small{font-size:14px;color:var(--muted);line-height:1.55;margin-top:12px}
