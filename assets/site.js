@@ -17,14 +17,14 @@
     purchase:{label:'Buying', fields:[
       {id:'q-address',label:'Property address or area',type:'text'},
       {id:'q-price',label:'Purchase price',type:'text',ph:'e.g. €320,000'},
-      {id:'q-prop',label:'House or apartment?',type:'seg',opts:['House','Apartment']},
-      {id:'q-kind',label:'Second-hand or new build?',type:'seg',opts:['Second-hand','New build']},
+      {id:'q-prop',label:'What are you buying?',type:'seg',opts:['House','Apartment','Land or a site']},
+      {id:'q-kind',label:'Second-hand or new build?',type:'seg',opts:['Second-hand','New build'],when:function(v){ return !isLand(v); }},
       {id:'q-fund',label:'How are you buying?',type:'seg',opts:['With a Mortgage','Cash']},
-      {id:'q-fhs',label:'Using the First Home Scheme?',type:'seg',opts:['No','Yes']}]},
+      {id:'q-fhs',label:'Using the First Home Scheme?',type:'seg',opts:['No','Yes'],when:function(v){ return !isLand(v); }}]},
     sale:{label:'Selling', fields:[
       {id:'q-address',label:'Property address',type:'text'},
       {id:'q-price',label:'Sale price or asking price',type:'text',ph:'e.g. €320,000'},
-      {id:'q-prop',label:'House or apartment?',type:'seg',opts:['House','Apartment']},
+      {id:'q-prop',label:'What are you selling?',type:'seg',opts:['House','Apartment','Land','A site from my land']},
       {id:'q-mortgage',label:'Is there a Mortgage on the property?',type:'seg',opts:['Yes','No']},
       {id:'q-agreed',label:'Is the sale agreed yet?',type:'seg',opts:['Yes','Not yet']}]},
     'switch':{label:'Switching Mortgage', fields:[
@@ -36,10 +36,21 @@
       {id:'q-site',label:'The site',type:'seg',opts:['Already in my name','Being transferred to me']},
       {id:'q-lender',label:'Lender',type:'text'},
       {id:'q-loan',label:'Loan amount',type:'text',ph:'e.g. €250,000'}]},
+    commercial:{label:'Commercial property', fields:[
+      {id:'q-address',label:'Property address or area',type:'text'},
+      {id:'q-cwhat',label:'What do you need?',type:'seg',opts:['Buying','Selling','A lease','Refinancing']},
+      {id:'q-cprop',label:'Type of property',type:'text',ph:'e.g. shop, office, industrial unit'},
+      {id:'q-cprice',label:'Price, rent or loan amount',type:'text',ph:'e.g. €450,000'},
+      {id:'q-cfund',label:'Is a lender involved?',type:'seg',opts:['Yes','No'],when:function(v){ return v['q-cwhat']==='Buying'; }},
+      {id:'q-ctenants',label:'Are there tenants in the property?',type:'seg',opts:['Yes','No','Not sure'],when:function(v){ return v['q-cwhat']==='Buying' || v['q-cwhat']==='Selling'; }},
+      {id:'q-ccompany',label:'In your own name or through a company?',type:'seg',opts:['My own name','A company']},
+      {id:'q-detail',label:'Anything else Jack should know',type:'area'}]},
     other:{label:'Something else', fields:[
       {id:'q-detail',label:'Tell us briefly what you need',type:'area'}]}
   };
   var DEFAULTS = {'q-mortgage':'Yes','q-prop':'House','q-kind':'Second-hand','q-fund':'With a Mortgage','q-fhs':'No','q-site':'Already in my name'};
+  function isLand(v){ return /^Land|site/.test(v['q-prop']||''); }
+  function applies(f){ return !f.when || f.when(state.vals); }
   var LABELS = {};
   Object.keys(QTYPES).forEach(function(k){ QTYPES[k].fields.forEach(function(f){ LABELS[f.id] = LABELS[f.id] || f.label; }); });
 
@@ -67,7 +78,7 @@
   function regFee(p){ return p<=50000?400:p<=200000?600:p<=400000?700:800; }
   function money(n){ return '€'+n.toLocaleString('en-IE',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}); }
 
-  /* Jack's fees, fee schedule agreed 12 Nov 2026 (plus VAT at 23%, VAT also on sundries).
+  /* Jack's fees, fee schedule agreed 12 Nov 2026 (plus VAT at 23%, VAT also on office expenses).
      The fee is the fixed fee or 0.5% of the price, whichever is greater (changed 25 Nov 2026, no
      500,000 step); a sale with a Mortgage to repay is +200; over 1m quoted individually. */
   function estimate(type, v){
@@ -79,6 +90,15 @@
     }
     if(type==='purchase'){
       mort = v['q-fund']!=='Cash';
+      if(isLand(v)){
+        fee = mort ? 2050 : 1700; sund = mort ? 75 : 50;
+        extra.push(['Stamp duty, 7.5% on land', Math.round(p*0.075)]);
+        extra.push(['Land Registry fees', regFee(p) + (mort ? 175 : 0)]);
+        extra.push(['Each extra folio', '€150 plus VAT']);
+        outlays.push(['Searches', mort ? 125 : 100]);
+        if(mort) outlays.push(['Commissioner for Oaths fees', 10]);
+        note = ' Stamp duty relief can reduce the 7.5% for farmland bought from a close relative or by a young trained farmer, and the rate is split if the land includes a house; Jack will confirm.';
+      } else {
       fee = mort ? 2300 : 1950; sund = mort ? 100 : 75;
       if(mort && v['q-fhs']==='Yes') fee += 250;
       if(v['q-kind']==='New build') fee += 200;
@@ -91,11 +111,14 @@
       extra.push(['Land Registry fees', regFee(p) + (mort ? 175 : 0)]);
       outlays.push(['Searches', mort ? 125 : 100]);
       if(mort) outlays.push(['Commissioner for Oaths fees', 10]);
+      }
     } else if(type==='sale'){
-      fee = 1950; sund = 75;
+      if(v['q-prop']==='Land'){ fee = 1700; sund = 50; extra.push(['Each extra folio', '€150 plus VAT']); }
+      else { fee = 1950; sund = 75; }
       if(v['q-prop']==='Apartment') fee += 200;
       if(v['q-mortgage']==='Yes') fee += 200;
-      outlays.push(['Roads and services letter', 100], ['Commissioner for Oaths fees', 40]);
+      outlays.push(['Roads and services letter', 125]);
+      outlays.push(['Commissioner for Oaths fees', 40]);
     } else if(type==='switch'){
       fee = 1250; sund = 50;
       extra.push(['Land Registry fee for the new Mortgage', 175]);
@@ -109,14 +132,14 @@
     } else return null;
     fee = Math.max(fee, Math.round(p*0.005));
     var vat = Math.round((fee+sund)*23)/100;
-    var rows = [['Legal fee',fee],['Sundries',sund],['VAT at 23%',vat]].concat(extra), total = 0;
+    var rows = [['Professional Fee',fee],['Office expenses',sund,'postage, registered post, copying, couriers, phone, bank transfer and technology fees'],['VAT at 23%',vat]].concat(extra), total = 0;
     rows.concat(outlays).forEach(function(r){ if(typeof r[1]==='number') total += r[1]; });
     return {rows:rows, outlays:outlays, total:total, totalLabel:totalLabel, note:note};
   }
   function estimateHtml(e){
     if(!e) return '';
     if(e.msg) return '<p class="small">'+e.msg+'</p>';
-    function li(r){ return '<li><span>'+r[0]+'</span>'+(typeof r[1]==='number' ? '<span class="amt">'+money(r[1])+'</span>' : '<span class="amt txt">'+r[1]+'</span>')+'</li>'; }
+    function li(r){ return '<li><span>'+r[0]+(r[2] ? '<small class="note">('+r[2]+')</small>' : '')+'</span>'+(typeof r[1]==='number' ? '<span class="amt">'+money(r[1])+'</span>' : '<span class="amt txt">'+r[1]+'</span>')+'</li>'; }
     return '<ul class="sums">'+e.rows.map(li).join('')
       + '<li class="sub"><span>Outlays</span></li>' + e.outlays.map(li).join('')
       + '<li class="total"><span>'+e.totalLabel+'</span><span class="amt">'+money(e.total)+'</span></li></ul>'
@@ -125,7 +148,11 @@
 
   function fieldHtml(f){
     var v = state.vals[f.id] || '';
-    if(f.type==='seg') return '<fieldset class="field"><legend class="lbl">'+f.label+'</legend><div class="seg">'
+    if(f.type==='seg' && v && f.opts.indexOf(v)<0){
+      v = (/^Land|site/.test(v) && f.opts.filter(function(o){ return /^Land/.test(o); })[0]) || DEFAULTS[f.id] || f.opts[0];
+      state.vals[f.id] = v;
+    }
+    if(f.type==='seg') return '<fieldset class="field" id="w-'+f.id+'"'+(applies(f)?'':' hidden')+'><legend class="lbl">'+f.label+'</legend><div class="seg">'
       + f.opts.map(function(o,i){ return '<label class="opt"><input type="radio" name="'+f.id+'" id="'+f.id+'-'+i+'" value="'+esc(o)+'"'+(v===o?' checked':'')+'><span>'+esc(o)+'</span></label>'; }).join('')+'</div></fieldset>';
     if(f.type==='area') return '<div class="field"><label for="'+f.id+'">'+f.label+'</label><textarea id="'+f.id+'" name="'+f.id+'">'+esc(v)+'</textarea></div>';
     return '<div class="field"><label for="'+f.id+'">'+f.label+'</label><input type="text" id="'+f.id+'" name="'+f.id+'" value="'+esc(v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.id==='q-price'||f.id==='q-loan'?' inputmode="decimal"':'')+'></div>';
@@ -134,14 +161,18 @@
     document.getElementById('qfields').innerHTML = QTYPES[state.type].fields.map(fieldHtml).join('');
     refreshCharges();
   }
+  function showApplicable(){
+    QTYPES[state.type].fields.forEach(function(f){ if(f.when){ var w = document.getElementById('w-'+f.id); if(w) w.hidden = !applies(f); } });
+  }
   function refreshCharges(){
     var box = document.getElementById('qcharges');
     if(state.type==='other'){ box.hidden = true; return; }
     box.hidden = false;
+    if(state.type==='commercial'){ box.innerHTML = '<h3>Fees</h3><p>Commercial purchases, sales and refinancing start from €2,500 plus VAT. Leases are quoted individually.</p><p class="small">Every commercial matter is different, so Jack provides a full quote in writing once he has the full details.</p>'; return; }
     box.innerHTML = '<h3>Your estimate</h3>' + estimateHtml(estimate(state.type, state.vals));
   }
 
-  var SUBJECT_LABEL = {purchase:'Purchase', sale:'Sale', 'switch':'Re-Mortgage', 'self-build':'Self-Build', other:'Other Property Matter'};
+  var SUBJECT_LABEL = {purchase:'Purchase', sale:'Sale', 'switch':'Re-Mortgage', 'self-build':'Self-Build', commercial:'Commercial Property', other:'Other Property Matter'};
 
   function buildMessage(forForm){
     var v = state.vals, T = QTYPES[state.type], lines = [];
@@ -153,15 +184,16 @@
     }
     var details = [];
     T.fields.forEach(function(f){
+      if(!applies(f)) return;
       var val = (v[f.id]||'').trim();
       if(val && (f.id==='q-price' || f.id==='q-loan') && parseMoney(val)) val = money(parseMoney(val));
       if(val) details.push(f.label.replace(/\?$/,'')+': '+val);
     });
     if(details.length){ lines.push(''); lines = lines.concat(details); }
-    var e = state.type==='other' ? null : estimate(state.type, v);
+    var e = (state.type==='other' || state.type==='commercial') ? null : estimate(state.type, v);
     if(e && e.rows){
       lines.push('', 'Estimate shown on the website:');
-      e.rows.forEach(function(r){ lines.push('  '+r[0]+': '+(typeof r[1]==='number' ? money(r[1]) : r[1])); });
+      e.rows.forEach(function(r){ lines.push('  '+r[0]+(r[2] ? ' ('+r[2]+')' : '')+': '+(typeof r[1]==='number' ? money(r[1]) : r[1])); });
       lines.push('  Outlays:');
       e.outlays.forEach(function(r){ lines.push('    '+r[0]+': '+money(r[1])); });
       lines.push('  '+e.totalLabel+': '+money(e.total));
@@ -181,7 +213,7 @@
   form.addEventListener('input', function(e){
     var t = e.target;
     if(t.name==='qtype'){ state.type = t.value; drawFields(); return; }
-    if(t.type==='radio'){ state.vals[t.name] = t.value; }
+    if(t.type==='radio'){ state.vals[t.name] = t.value; showApplicable(); }
     else if(t.id){ state.vals[t.id] = t.value; }
     refreshCharges();
   });
